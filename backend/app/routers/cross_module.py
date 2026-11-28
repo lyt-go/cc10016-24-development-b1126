@@ -1,7 +1,7 @@
 """跨模块数据流API：暴露位置→迁徙、观测→分析、巡护→威胁等跨模块数据链路。"""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.cross_module import (
     analyze_behavior_for_data_analysis,
@@ -13,8 +13,17 @@ from app.cross_module import (
     trigger_threat_from_patrol,
     update_species_population_from_census,
 )
+from app.schemas import EntryPayload
+from app.services.education_usage import (
+    build_education_usage_acceptance,
+    list_education_usage_archive,
+    record_education_usage_decision,
+    register_education_distribution,
+    submit_education_usage_receipt,
+)
 
 router = APIRouter(prefix="/api/cross", tags=["跨模块数据流"])
+
 
 
 @router.get("/migration/from-locations")
@@ -84,6 +93,44 @@ def create_research_from_genetic(sample_id: int):
 def get_annual_summary(year: int):
     """汇总全年多源数据生成年度总结。"""
     result = build_annual_summary(year)
+    return result
+
+
+@router.post("/education/distributions")
+def create_education_distribution(payload: EntryPayload):
+    """登记宣教资料实际发放。下架生效后不能对外新发。"""
+    result = register_education_distribution(payload.values)
+    return result
+
+
+@router.post("/education/receipts")
+def create_education_receipt(payload: EntryPayload):
+    """交回活动实际使用凭据，已下架资料也可为已完成活动补交。"""
+    result = submit_education_usage_receipt(payload.values)
+    return result
+
+
+@router.get("/education/archive")
+def get_education_archive(
+    year: int | None = Query(default=None),
+    material_id: int | None = Query(default=None),
+):
+    """查询宣教发放、回执与下架归档凭据。"""
+    return list_education_usage_archive(year=year, material_id=material_id)
+
+
+@router.get("/education/acceptance")
+def get_education_acceptance(year: int | None = Query(default=None)):
+    """年度总结受理：按归档凭据汇总实际用量，给出完成项与待补收数量。"""
+    return build_education_usage_acceptance(year)
+
+
+@router.post("/education/decisions")
+def create_education_decision(payload: EntryPayload):
+    """编制员按受理结果签认本年的使用，或交接给补收人。"""
+    result = record_education_usage_decision(payload.values)
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("message"))
     return result
 
 

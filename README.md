@@ -77,5 +77,32 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 宣教使用归档与年度总结交割
+
+宣教资料下架时，当天已领出、还在现场发放的活动会形成“在途发放”。`public_education`
+的 `下架资料` 动作会调用 `backend/app/services/education_usage.py` 生成宣教使用归档凭据，
+把在途数量固化成可结清的凭据；年度总结按凭据收取实际活动使用次数。
+
+| 接口 | 说明 |
+| --- | --- |
+| `POST /api/cross/education/distributions` | 登记实际发放；资料非 `已发布` 时驳回且不计用量 |
+| `POST /api/cross/education/receipts` | 交回活动使用凭据；资料已下架仍可为已完成活动补交 |
+| `GET /api/cross/education/archive` | 查询发放、回执与下架归档凭据 |
+| `GET /api/cross/education/acceptance` | 年度受理：完成项、实际用量、待补收数量 |
+| `POST /api/cross/education/decisions` | 编制员签认本年的使用或交接给补收人 |
+
+规则：
+
+- 同一活动的多份回执只核销一次实际派发量（取有效回执最大值，且不超过发放量）；
+  多人共用同一版不重复计。
+- 没有实际发放证据的回执不计为用量，单列在 `unverified_items`。
+- 未结项活动按 `发放量 - 已核销` 给出 `supplement_quantity`，供补收或交接。
+- 活动归属于实际发放年份，跨年补交的回执只结清原发放年度。
+- 发布年报时冻结 `usage_archive_snapshot`，保留当时纳入的活动、用量与资料出处；
+  之后回执变化不改变已发布口径。历史格式凭据（`资料编号`、`使用次数`、`资料出处`
+  等别名）在读取时兼容。
+
+前端在「宣教使用受理」页（`/public_education/acceptance`）查看与处理受理结果。
+
 领域：应用开发
 子方向：web前端/全栈开发

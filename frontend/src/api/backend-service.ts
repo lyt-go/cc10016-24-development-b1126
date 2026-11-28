@@ -109,6 +109,46 @@ export async function buildAnnualSummary(year: number): Promise<any> {
   return await response.json()
 }
 
+// 宣教使用归档：发放登记、使用回执、年度受理与编制决策
+export async function registerEducationDistribution(values: Record<string, unknown>): Promise<any> {
+  const response = await request('/api/cross/education/distributions', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function submitEducationReceipt(values: Record<string, unknown>): Promise<any> {
+  const response = await request('/api/cross/education/receipts', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function loadEducationAcceptance(year?: number): Promise<any> {
+  const query = year === undefined ? '' : `?year=${year}`
+  const response = await request(`/api/cross/education/acceptance${query}`)
+  if (!response.ok) throw new Error('宣教使用受理读取失败')
+  return await response.json()
+}
+
+export async function loadEducationArchive(year?: number): Promise<any> {
+  const query = year === undefined ? '' : `?year=${year}`
+  const response = await request(`/api/cross/education/archive${query}`)
+  if (!response.ok) throw new Error('宣教使用归档读取失败')
+  return await response.json()
+}
+
+export async function recordEducationDecision(values: Record<string, unknown>): Promise<any> {
+  const response = await request('/api/cross/education/decisions', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  if (!response.ok) throw new Error('编制处理失败')
+  return await response.json()
+}
+
 export async function loadDataQuality(): Promise<any> {
   const response = await request('/api/cross/overview/data-quality')
   if (!response.ok) throw new Error('数据质量概览读取失败')

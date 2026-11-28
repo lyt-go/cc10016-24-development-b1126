@@ -273,8 +273,13 @@ def link_genetic_to_research(sample_id: int) -> dict[str, Any]:
 
 
 def build_annual_summary(year: int) -> dict[str, Any]:
-    """汇总全年追踪、观测、普查、救护、研究成果等多源数据，生成年度总结信息。"""
+    """汇总全年追踪、观测、普查、救护、研究成果等多源数据，生成年度总结信息。
+
+    宣教资料的实际活动使用次数按宣教使用归档凭据汇总：同一活动多份回执只核销
+    一次，没有实际发放证据的回执不计用量，未结项的活动给出待补收回执数量。
+    """
     from app.store import store
+    from app.services.education_usage import build_education_usage_acceptance
 
     def _count(module: str, status_filter: str | None = None) -> int:
         rows = store.rows(module)
@@ -303,6 +308,7 @@ def build_annual_summary(year: int) -> dict[str, Any]:
     patrol_count = _count("patrol_record", "已审阅")
     research_count = _count("research_output", "已发表")
     threat_count = _count("threat_assessment", "已签发")
+    education_usage = build_education_usage_acceptance(year)
 
     # 自动创建年度总结记录
     rows = store.rows("annual_summary")
@@ -348,6 +354,17 @@ def build_annual_summary(year: int) -> dict[str, Any]:
             "reviewed_patrols": patrol_count,
             "published_research": research_count,
             "issued_threats": threat_count,
+            "education_completed_activities": education_usage["summary"]["completed_activities"],
+            "education_actual_usage": education_usage["summary"]["completed_usage"],
+            "education_supplement_quantity": education_usage["summary"]["supplement_quantity"],
+        },
+        "education_usage": {
+            "completed_items": education_usage["completed_items"],
+            "open_items": education_usage["open_items"],
+            "unverified_items": education_usage["unverified_items"],
+            "blocked_distributions": education_usage["blocked_distributions"],
+            "takedown_batches": education_usage["takedown_batches"],
+            "summary": education_usage["summary"],
         },
         "annual_summary_entry": summary,
     }
